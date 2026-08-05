@@ -7,7 +7,7 @@ This repository is a GitHub template. Use **Use this template** for a customized
 ## Quick start
 
 1. Add an `INSTASHIP_API_KEY` repository secret.
-2. Add an `INSTASHIP_APP` repository variable containing your Instaship app name or ID.
+2. Add an `INSTASHIP_APP_NAME` repository variable containing the exact app name shown in the Instaship Console.
 3. Copy [`examples/deploy-preview.yml`](examples/deploy-preview.yml) to `.github/workflows/deploy-preview.yml`.
 4. Add the `deploy-preview` label to a pull request.
 
@@ -21,7 +21,7 @@ The example stores the immutable Instaship environment ID in a hidden pull-reque
   uses: cyrusagents/instaship-preview-action@v1
   with:
     api-key: ${{ secrets.INSTASHIP_API_KEY }}
-    app: ${{ vars.INSTASHIP_APP }}
+    app: ${{ vars.INSTASHIP_APP_NAME }}
     branch: ${{ github.head_ref }}
     env-file: .env.instaship
 
@@ -50,18 +50,18 @@ Cleanup requires the immutable environment ID returned by minting. It never gues
 
 ## Inputs
 
-| Input             | Default                     | Description                           |
-| ----------------- | --------------------------- | ------------------------------------- |
-| `operation`       | `mint`                      | `mint` or `cleanup`.                  |
-| `api-key`         | —                           | Required Instaship API key.           |
-| `api-url`         | `https://www.instaship.app` | Instaship API origin.                 |
-| `app`             | —                           | App name or ID; required for minting. |
-| `branch`          | PR head branch              | Branch to mint.                       |
-| `environment-url` | App URL pattern             | Optional URL override.                |
-| `sinks`           | —                           | Optional comma-separated sinks.       |
-| `environment-id`  | —                           | Required for cleanup.                 |
-| `env-file`        | —                           | Optional environment export path.     |
-| `cli-version`     | `0.1.0`                     | Published `@instaship/cli` version.   |
+| Input             | Default                     | Description                                   |
+| ----------------- | --------------------------- | --------------------------------------------- |
+| `operation`       | `mint`                      | `mint` or `cleanup`.                          |
+| `api-key`         | —                           | Required Instaship API key.                   |
+| `api-url`         | `https://www.instaship.app` | Instaship API origin.                         |
+| `app`             | —                           | Exact Console app name; required for minting. |
+| `branch`          | PR head branch              | Branch to mint.                               |
+| `environment-url` | App URL pattern             | Optional URL override.                        |
+| `sinks`           | —                           | Optional comma-separated sinks.               |
+| `environment-id`  | —                           | Required for cleanup.                         |
+| `env-file`        | —                           | Optional environment export path.             |
+| `cli-version`     | `0.1.0`                     | Published `@instaship/cli` version.           |
 
 ## Outputs
 

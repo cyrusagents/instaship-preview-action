@@ -19,7 +19,7 @@ inputs:
     required: false
     default: https://www.instaship.app
   app:
-    description: Instaship app name or ID. Required when operation is mint.
+    description: Exact Instaship app name shown in Console. Required when operation is mint.
     required: false
   branch:
     description: Branch to mint. Defaults to the pull request head branch.
