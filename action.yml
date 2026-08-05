@@ -19,10 +19,10 @@ inputs:
     required: false
     default: https://www.instaship.app
   app:
-    description: Exact Instaship app name shown in Console. Required when operation is mint.
+    description: Exact Instaship app name shown in Console. Required for mint and for cleanup without environment-id.
     required: false
   branch:
-    description: Branch to mint. Defaults to the pull request head branch.
+    description: Branch to mint or clean up. Defaults to the pull request head branch.
     required: false
   environment-url:
     description: Optional URL override. Otherwise the app's URL pattern is used.
@@ -31,7 +31,7 @@ inputs:
     description: Optional comma-separated sink list, such as vercel.
     required: false
   environment-id:
-    description: Immutable Instaship environment ID. Required when operation is cleanup.
+    description: Optional immutable environment ID for cleanup. Otherwise app and branch are used.
     required: false
   env-file:
     description: Optional path where the minted environment variables should be exported.
@@ -39,7 +39,7 @@ inputs:
   cli-version:
     description: Version of @instaship/cli to install.
     required: false
-    default: 0.1.0
+    default: 0.1.2
 
 outputs:
   environment-id:

@@ -47,17 +47,29 @@ case "$operation" in
   cleanup)
     environment_id="${INPUT_ENVIRONMENT_ID:-}"
     environment_url=""
-    if [[ ! "$environment_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
-      echo "A valid environment-id input is required when operation is cleanup." >&2
-      exit 1
+    if [[ -n "$environment_id" ]]; then
+      if [[ ! "$environment_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+        echo "The environment-id input must be a valid UUID." >&2
+        exit 1
+      fi
+      cleanup_args=(cleanup "$environment_id" --wait-till-done --json)
+    else
+      app="${INPUT_APP:-}"
+      branch="${INPUT_BRANCH:-${DEFAULT_BRANCH:-}}"
+      if [[ -z "$app" || -z "$branch" ]]; then
+        echo "Cleanup requires environment-id, or both app and branch." >&2
+        exit 1
+      fi
+      cleanup_args=(cleanup --app "$app" --branch "$branch" --wait-till-done --json)
     fi
 
-    iship cleanup "$environment_id" --wait-till-done --json >"$output_file"
-    cleaned_id="$(jq -er '.id | select(type == "string")' "$output_file")"
-    if [[ "$cleaned_id" != "$environment_id" ]]; then
+    iship "${cleanup_args[@]}" >"$output_file"
+    cleaned_id="$(jq -er '.id | select(type == "string" and test("^[0-9a-fA-F-]{36}$"))' "$output_file")"
+    if [[ -n "$environment_id" && "$cleaned_id" != "$environment_id" ]]; then
       echo "Instaship cleanup returned an unexpected environment ID." >&2
       exit 1
     fi
+    environment_id="$cleaned_id"
     ;;
 
   *)

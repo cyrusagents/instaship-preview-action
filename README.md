@@ -1,6 +1,6 @@
 # Instaship Preview Action
 
-Mint an isolated Instaship environment for a pull request and clean it up by its immutable environment ID when the pull request closes.
+Mint an isolated Instaship environment for a pull request and clean it up by its exact app and branch when the pull request closes.
 
 This repository is a GitHub template. Use **Use this template** for a customized action, or call the published action directly from your workflow.
 
@@ -11,7 +11,7 @@ This repository is a GitHub template. Use **Use this template** for a customized
 3. Copy [`examples/deploy-preview.yml`](examples/deploy-preview.yml) to `.github/workflows/deploy-preview.yml`.
 4. Add the `deploy-preview` label to a pull request.
 
-The example stores the immutable Instaship environment ID in a hidden pull-request comment. Removing the label or closing the pull request cleans up that exact environment.
+Removing the label or closing the pull request cleans up the environment selected by the same exact app name and pull-request branch used to mint it.
 
 ## Mint an environment
 
@@ -43,10 +43,11 @@ If `environment-url` is omitted, Instaship resolves the URL from the app's confi
   with:
     operation: cleanup
     api-key: ${{ secrets.INSTASHIP_API_KEY }}
-    environment-id: ${{ env.INSTASHIP_ENVIRONMENT_ID }}
+    app: ${{ vars.INSTASHIP_APP_NAME }}
+    branch: ${{ github.event.pull_request.head.ref }}
 ```
 
-Cleanup requires the immutable environment ID returned by minting. It never guesses from a branch when several environments could match.
+Cleanup accepts the exact app and branch pair used by minting. An immutable `environment-id` is also accepted when a workflow already has it. Instaship refuses an ambiguous app/branch match instead of guessing.
 
 ## Inputs
 
@@ -55,13 +56,13 @@ Cleanup requires the immutable environment ID returned by minting. It never gues
 | `operation`       | `mint`                      | `mint` or `cleanup`.                          |
 | `api-key`         | —                           | Required Instaship API key.                   |
 | `api-url`         | `https://www.instaship.app` | Instaship API origin.                         |
-| `app`             | —                           | Exact Console app name; required for minting. |
-| `branch`          | PR head branch              | Branch to mint.                               |
+| `app`             | —                           | Exact Console app name for mint or cleanup.   |
+| `branch`          | PR head branch              | Branch to mint or clean up.                   |
 | `environment-url` | App URL pattern             | Optional URL override.                        |
 | `sinks`           | —                           | Optional comma-separated sinks.               |
-| `environment-id`  | —                           | Required for cleanup.                         |
+| `environment-id`  | —                           | Optional cleanup selector instead of app/branch. |
 | `env-file`        | —                           | Optional environment export path.             |
-| `cli-version`     | `0.1.0`                     | Published `@instaship/cli` version.           |
+| `cli-version`     | `0.1.2`                     | Published `@instaship/cli` version.           |
 
 ## Outputs
 
@@ -74,7 +75,7 @@ Cleanup requires the immutable environment ID returned by minting. It never gues
 
 - Provisioning and cleanup for the same branch should share a non-cancelling concurrency group.
 - A failed mint should remain available for diagnosis; do not schedule cleanup from the mint job's failure path.
-- Cleanup should use the immutable environment ID from a successful mint.
+- Cleanup should use the same exact app and branch as minting, or the immutable environment ID returned by a successful mint.
 - Provider-specific migrations and deployment belong in the consuming repository after the mint step.
 
 ## Development

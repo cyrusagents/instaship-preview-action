@@ -42,17 +42,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          ENVIRONMENT_ID: ${{ steps.preview.outputs.environment-id }}
           ENVIRONMENT_URL: ${{ steps.preview.outputs.environment-url }}
         run: |
           set -euo pipefail
           marker="<!-- instaship-preview -->"
-          id_marker="<!-- instaship-environment-id:${ENVIRONMENT_ID} -->"
           label="Instaship preview ready"
           if [[ -n "$ENVIRONMENT_URL" ]]; then
             label="Preview URL: ${ENVIRONMENT_URL}"
           fi
-          body="$(printf '%s\n\n%s\n%s' "$label" "$marker" "$id_marker")"
+          body="$(printf '%s\n\n%s' "$label" "$marker")"
 
           comment_id="$(
             gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
@@ -73,27 +71,10 @@ jobs:
       }}
     runs-on: ubuntu-latest
     steps:
-      - name: Resolve immutable environment ID
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          environment_id="$(
-            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --jq \
-              '.[] | select(.user.login == "github-actions[bot]") | .body' \
-              | sed -nE 's/.*<!-- instaship-environment-id:([0-9a-fA-F-]{36}) -->.*/\1/p' \
-              | tail -n 1
-          )"
-          if [[ ! "$environment_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
-            echo "No successful Instaship preview is recorded on this pull request." >&2
-            exit 1
-          fi
-          echo "INSTASHIP_ENVIRONMENT_ID=$environment_id" >>"$GITHUB_ENV"
-
       - name: Clean up preview
         uses: cyrusagents/instaship-preview-action@v1
         with:
           operation: cleanup
           api-key: ${{ secrets.INSTASHIP_API_KEY }}
-          environment-id: ${{ env.INSTASHIP_ENVIRONMENT_ID }}
+          app: ${{ vars.INSTASHIP_APP_NAME }}
+          branch: ${{ github.event.pull_request.head.ref }}
