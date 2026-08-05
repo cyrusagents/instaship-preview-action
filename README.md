@@ -23,6 +23,7 @@ Removing the label or closing the pull request cleans up the environment selecte
     api-key: ${{ secrets.INSTASHIP_API_KEY }}
     app: ${{ vars.INSTASHIP_APP_NAME }}
     branch: ${{ github.head_ref }}
+    providers: github,slack,linear
     env-file: .env.instaship
 
 - name: Deploy your application
@@ -58,6 +59,7 @@ Cleanup accepts the exact app and branch pair used by minting. An immutable `env
 | `api-url`         | `https://www.instaship.app` | Instaship API origin.                         |
 | `app`             | —                           | Exact Console app name for mint or cleanup.   |
 | `branch`          | PR head branch              | Branch to mint or clean up.                   |
+| `providers`       | CLI provider defaults       | Optional comma-separated providers to mint.   |
 | `environment-url` | App URL pattern             | Optional URL override.                        |
 | `sinks`           | —                           | Optional comma-separated sinks.               |
 | `environment-id`  | —                           | Optional cleanup selector instead of app/branch. |

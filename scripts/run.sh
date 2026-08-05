@@ -28,6 +28,9 @@ case "$operation" in
     fi
 
     args=(mint --app "$app" --branch "$branch" --wait-till-done --json)
+    if [[ -n "${INPUT_PROVIDERS:-}" ]]; then
+      args+=(--providers "$INPUT_PROVIDERS")
+    fi
     if [[ -n "${INPUT_ENVIRONMENT_URL:-}" ]]; then
       args+=(--env-url "$INPUT_ENVIRONMENT_URL")
     fi

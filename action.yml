@@ -24,6 +24,9 @@ inputs:
   branch:
     description: Branch to mint or clean up. Defaults to the pull request head branch.
     required: false
+  providers:
+    description: Comma-separated providers to provision, such as github,slack,linear.
+    required: false
   environment-url:
     description: Optional URL override. Otherwise the app's URL pattern is used.
     required: false
@@ -76,6 +79,7 @@ runs:
         INPUT_API_URL: ${{ inputs.api-url }}
         INPUT_APP: ${{ inputs.app }}
         INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_PROVIDERS: ${{ inputs.providers }}
         INPUT_ENVIRONMENT_URL: ${{ inputs.environment-url }}
         INPUT_SINKS: ${{ inputs.sinks }}
         INPUT_ENVIRONMENT_ID: ${{ inputs.environment-id }}

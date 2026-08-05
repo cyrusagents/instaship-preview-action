@@ -10,6 +10,8 @@ cat >"$test_root/bin/iship" <<'MOCK'
 set -euo pipefail
 case "${1:-}" in
   mint)
+    printf '%q ' "$@" >>"$MOCK_CALL_LOG"
+    printf '\n' >>"$MOCK_CALL_LOG"
     printf '{"id":"11111111-1111-4111-8111-111111111111","environmentUrl":"https://preview.example.com"}\n'
     ;;
   env-file)
@@ -47,11 +49,14 @@ export GITHUB_OUTPUT="$test_root/mint-output"
 export INPUT_OPERATION="mint"
 export INPUT_APP="example-app"
 export INPUT_BRANCH="feature/example"
+export INPUT_PROVIDERS="github,slack,linear"
 export INPUT_ENV_FILE="$test_root/.env.instaship"
 scripts/run.sh
 grep -Fqx 'environment-id=11111111-1111-4111-8111-111111111111' "$GITHUB_OUTPUT"
 grep -Fqx 'environment-url=https://preview.example.com' "$GITHUB_OUTPUT"
 grep -Fqx 'EXAMPLE=value' "$test_root/.env.instaship"
+grep -Fqx 'mint --app example-app --branch feature/example --wait-till-done --json --providers github\,slack\,linear ' "$MOCK_CALL_LOG"
+grep -Fq 'INPUT_PROVIDERS: ${{ inputs.providers }}' action.yml
 
 export GITHUB_OUTPUT="$test_root/cleanup-output"
 export INPUT_OPERATION="cleanup"
