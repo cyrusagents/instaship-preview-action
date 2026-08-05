@@ -1,0 +1,99 @@
+name: Instaship Preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, labeled, unlabeled, closed]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: instaship-preview-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  create-preview:
+    if: >-
+      ${{
+        github.event.action != 'closed' &&
+        github.event.action != 'unlabeled' &&
+        contains(github.event.pull_request.labels.*.name, 'deploy-preview') &&
+        (github.event.action != 'labeled' || github.event.label.name == 'deploy-preview')
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mint preview
+        id: preview
+        uses: cyrusagents/instaship-preview-action@v1
+        with:
+          api-key: ${{ secrets.INSTASHIP_API_KEY }}
+          app: ${{ vars.INSTASHIP_APP }}
+          branch: ${{ github.head_ref }}
+          env-file: .env.instaship
+
+      # Add project-specific migration and deployment steps here. They can
+      # source .env.instaship and use the exact environment that was just minted.
+
+      - name: Comment on pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ENVIRONMENT_ID: ${{ steps.preview.outputs.environment-id }}
+          ENVIRONMENT_URL: ${{ steps.preview.outputs.environment-url }}
+        run: |
+          set -euo pipefail
+          marker="<!-- instaship-preview -->"
+          id_marker="<!-- instaship-environment-id:${ENVIRONMENT_ID} -->"
+          label="Instaship preview ready"
+          if [[ -n "$ENVIRONMENT_URL" ]]; then
+            label="Preview URL: ${ENVIRONMENT_URL}"
+          fi
+          body="$(printf '%s\n\n%s\n%s' "$label" "$marker" "$id_marker")"
+
+          comment_id="$(
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\") | select(.body | contains(\"${marker}\")) | .id" \
+              | tail -n 1
+          )"
+          if [[ -n "$comment_id" ]]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${comment_id}" -f body="$body" >/dev/null
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" -f body="$body" >/dev/null
+          fi
+
+  cleanup-preview:
+    if: >-
+      ${{
+        github.event.action == 'closed' ||
+        (github.event.action == 'unlabeled' && github.event.label.name == 'deploy-preview')
+      }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve immutable environment ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          environment_id="$(
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" --jq \
+              '.[] | select(.user.login == "github-actions[bot]") | .body' \
+              | sed -nE 's/.*<!-- instaship-environment-id:([0-9a-fA-F-]{36}) -->.*/\1/p' \
+              | tail -n 1
+          )"
+          if [[ ! "$environment_id" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "No successful Instaship preview is recorded on this pull request." >&2
+            exit 1
+          fi
+          echo "INSTASHIP_ENVIRONMENT_ID=$environment_id" >>"$GITHUB_ENV"
+
+      - name: Clean up preview
+        uses: cyrusagents/instaship-preview-action@v1
+        with:
+          operation: cleanup
+          api-key: ${{ secrets.INSTASHIP_API_KEY }}
+          environment-id: ${{ env.INSTASHIP_ENVIRONMENT_ID }}

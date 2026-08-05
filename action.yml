@@ -1,0 +1,84 @@
+name: Instaship Preview
+description: Mint or clean up an isolated Instaship preview environment.
+author: CyrusAgents
+
+branding:
+  icon: package
+  color: green
+
+inputs:
+  operation:
+    description: Either mint or cleanup.
+    required: false
+    default: mint
+  api-key:
+    description: Instaship API key with permission to mint and clean up environments.
+    required: true
+  api-url:
+    description: Instaship API origin.
+    required: false
+    default: https://www.instaship.app
+  app:
+    description: Instaship app name or ID. Required when operation is mint.
+    required: false
+  branch:
+    description: Branch to mint. Defaults to the pull request head branch.
+    required: false
+  environment-url:
+    description: Optional URL override. Otherwise the app's URL pattern is used.
+    required: false
+  sinks:
+    description: Optional comma-separated sink list, such as vercel.
+    required: false
+  environment-id:
+    description: Immutable Instaship environment ID. Required when operation is cleanup.
+    required: false
+  env-file:
+    description: Optional path where the minted environment variables should be exported.
+    required: false
+  cli-version:
+    description: Version of @instaship/cli to install.
+    required: false
+    default: 0.1.0
+
+outputs:
+  environment-id:
+    description: Immutable Instaship environment ID.
+    value: ${{ steps.run.outputs.environment-id }}
+  environment-url:
+    description: Resolved environment URL, when returned by Instaship.
+    value: ${{ steps.run.outputs.environment-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Instaship CLI
+      shell: bash
+      run: npm install --global "@instaship/cli@${{ inputs.cli-version }}"
+
+    - name: Verify Instaship access
+      shell: bash
+      env:
+        INSTASHIP_API_KEY: ${{ inputs.api-key }}
+        INSTASHIP_API_URL: ${{ inputs.api-url }}
+      run: |
+        set -euo pipefail
+        command -v iship
+        iship --version
+        iship whoami
+
+    - name: Run Instaship preview operation
+      id: run
+      shell: bash
+      env:
+        INPUT_OPERATION: ${{ inputs.operation }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        INPUT_APP: ${{ inputs.app }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_ENVIRONMENT_URL: ${{ inputs.environment-url }}
+        INPUT_SINKS: ${{ inputs.sinks }}
+        INPUT_ENVIRONMENT_ID: ${{ inputs.environment-id }}
+        INPUT_ENV_FILE: ${{ inputs.env-file }}
+        DEFAULT_BRANCH: ${{ github.head_ref || github.ref_name }}
+      run: "${{ github.action_path }}/scripts/run.sh"
