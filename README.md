@@ -64,7 +64,7 @@ Cleanup accepts the exact app and branch pair used by minting. An immutable `env
 | `sinks`           | —                           | Optional comma-separated sinks.               |
 | `environment-id`  | —                           | Optional cleanup selector instead of app/branch. |
 | `env-file`        | —                           | Optional environment export path.             |
-| `cli-version`     | `0.1.2`                     | Published `@instaship/cli` version.           |
+| `cli-version`     | `0.1.3`                     | Published `@instaship/cli` version.           |
 
 ## Outputs
 
