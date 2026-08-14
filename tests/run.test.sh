@@ -57,6 +57,7 @@ grep -Fqx 'environment-url=https://preview.example.com' "$GITHUB_OUTPUT"
 grep -Fqx 'EXAMPLE=value' "$test_root/.env.instaship"
 grep -Fqx 'mint --app example-app --branch feature/example --wait-till-done --json --providers github\,slack\,linear ' "$MOCK_CALL_LOG"
 grep -Fq 'INPUT_PROVIDERS: ${{ inputs.providers }}' action.yml
+grep -Fq 'default: 0.1.3' action.yml
 
 export GITHUB_OUTPUT="$test_root/cleanup-output"
 export INPUT_OPERATION="cleanup"
